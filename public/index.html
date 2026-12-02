@@ -90,7 +90,7 @@ body{background:#f6e6e4;overflow:hidden;-webkit-tap-highlight-color:transparent;
 #coverFly{transition:opacity 1.2s ease}
 .started #coverFly{opacity:0}
 /* confirmation sheet */
-.sheet{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;background:rgba(120,70,80,.28);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s linear .4s;cursor:default}
+.sheet{position:absolute;inset:0;z-index:10;display:flex;align-items:flex-end;background:rgba(120,70,80,.28);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s linear .4s;cursor:default}
 .sheet.show{opacity:1;visibility:visible;transition:opacity .4s}
 .panel{width:100%;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:#fffaf7 url(img/capa_suave.webp) center/cover;border-radius:calc(7*var(--u)) calc(7*var(--u)) 0 0;padding:calc(5*var(--u)) calc(6*var(--u)) 84px;box-shadow:0 calc(-2*var(--u)) calc(6*var(--u)) rgba(150,80,90,.25);transform:translateY(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1);font-family:Quicksand,sans-serif}
 .sheet.show .panel{transform:none}
@@ -136,6 +136,13 @@ body{background:#f6e6e4;overflow:hidden;-webkit-tap-highlight-color:transparent;
 .started .mus{display:grid}
 .mus svg{width:20px;height:20px}
 .mus .off{display:none}.mus.muted .on{display:none}.mus.muted .off{display:block}
+.ppl{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.ppl .ttl{font-size:calc(3.5*var(--u));font-weight:700;color:var(--ink);margin:4px 0 0}
+.prow{display:flex;gap:8px;align-items:center}
+.prow input{flex:1;min-width:0;font:600 16px Quicksand,sans-serif;color:#5b3a40;background:rgba(255,255,255,.92);border:1.5px solid #ecc6cf;border-radius:12px;padding:9px 12px;min-height:44px}
+.prow select{flex:none;width:7.2em;font:600 15px Quicksand,sans-serif;color:#5b3a40;background:rgba(255,255,255,.92);border:1.5px solid #ecc6cf;border-radius:12px;padding:0 8px;min-height:44px}
+.prow input:focus,.prow select:focus{outline:none;border-color:var(--btn)}
+.prow .me{flex:1;font:600 15px Quicksand,sans-serif;color:#5b3a40;padding:10px 12px;background:rgba(255,255,255,.6);border-radius:12px;border:1.5px dashed #ecc6cf}
 @media (prefers-reduced-motion:reduce){.pb,.scene.on>.bgw,.scene.on>.bg,.bfly img,.open,.spark i{animation:none}.on .w,.on .f{animation-duration:.01s}}
 </style>
 </head>
@@ -219,7 +226,7 @@ body{background:#f6e6e4;overflow:hidden;-webkit-tap-highlight-color:transparent;
       <form id="rsvp" novalidate>
         <h2 id="rsvpTitle">Confirmar presença</h2>
         <p class="sub">Aniversário de 1 aninho da Laura · até 8 de janeiro</p>
-        <label class="fld"><span>Seu nome (ou da família)</span><input id="fNome" name="nome" autocomplete="name" maxlength="120" placeholder="Ex.: Família Souza"></label>
+        <label class="fld"><span>Seu nome</span><input id="fNome" name="nome" autocomplete="name" maxlength="120" placeholder="Ex.: Larissa Souza"></label>
         <div class="fld"><span>Você vai?</span>
           <div class="seg" id="fPres"><button type="button" data-v="Vou" aria-pressed="true">Vou, com certeza!</button><button type="button" data-v="Não vou" aria-pressed="false">Não vou poder</button></div>
         </div>
@@ -228,6 +235,7 @@ body{background:#f6e6e4;overflow:hidden;-webkit-tap-highlight-color:transparent;
             <div><span class="sub" style="display:block;text-align:left;margin:0 0 calc(1*var(--u));font-size:calc(3.3*var(--u))">Adultos</span><div class="step" data-k="adultos"><button type="button" data-d="-1" aria-label="Menos adultos">−</button><b id="nAdultos">1</b><button type="button" data-d="1" aria-label="Mais adultos">+</button></div></div>
             <div><span class="sub" style="display:block;text-align:left;margin:0 0 calc(1*var(--u));font-size:calc(3.3*var(--u))">Crianças</span><div class="step" data-k="criancas"><button type="button" data-d="-1" aria-label="Menos crianças">−</button><b id="nCriancas">0</b><button type="button" data-d="1" aria-label="Mais crianças">+</button></div></div>
           </div>
+          <div class="ppl" id="ppl"></div>
         </div>
         <label class="fld"><span>WhatsApp (opcional)</span><input id="fWhats" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="(14) 99999-9999"></label>
         <label class="fld"><span>Recadinho para a Laura (opcional)</span><textarea id="fRecado" name="recado" maxlength="500"></textarea></label>
@@ -376,12 +384,33 @@ body{background:#f6e6e4;overflow:hidden;-webkit-tap-highlight-color:transparent;
     const b=e.target.closest("button");if(!b)return;const k=st.dataset.k;
     cnt[k]=Math.max(k==="adultos"?1:0,Math.min(20,cnt[k]+ +b.dataset.d));
     document.getElementById(k==="adultos"?"nAdultos":"nCriancas").textContent=cnt[k];
+    renderPpl();
   }));
+  const ppl=document.getElementById("ppl"),fNome=document.getElementById("fNome");
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ages='<option value="">Idade</option><option value="0">menos de 1</option>'+Array.from({length:17},(_,i)=>`<option value="${i+1}">${i+1} ${i?"anos":"ano"}</option>`).join("");
+  const renderPpl=()=>{
+    const keep={};ppl.querySelectorAll("[data-id]").forEach(el=>keep[el.dataset.id]=el.value);
+    let h='<p class="ttl">Quem vai? Escreva o nome de cada pessoa</p>';
+    h+=`<div class="prow"><span class="me" id="meName">${esc(fNome.value.trim()||"Você")}</span></div>`;
+    for(let i=2;i<=cnt.adultos;i++)h+=`<div class="prow"><input data-id="a${i}" placeholder="Nome do adulto ${i}" maxlength="80" autocomplete="off"></div>`;
+    for(let i=1;i<=cnt.criancas;i++)h+=`<div class="prow"><input data-id="c${i}" placeholder="Nome da criança ${i}" maxlength="80" autocomplete="off"><select data-id="i${i}" aria-label="Idade da criança ${i}">${ages}</select></div>`;
+    ppl.innerHTML=h;
+    ppl.querySelectorAll("[data-id]").forEach(el=>{if(keep[el.dataset.id]!==undefined)el.value=keep[el.dataset.id]});
+  };
+  fNome.addEventListener("input",()=>{const m=document.getElementById("meName");if(m)m.textContent=fNome.value.trim()||"Você"});
+  renderPpl();
   form.addEventListener("submit",async e=>{
     e.preventDefault();err.textContent="";
     const nome=document.getElementById("fNome").value.trim();
     if(!nome){err.textContent="Escreva seu nome para a gente saber quem é :)";return}
-    const body=new URLSearchParams({nome,presenca:pres,adultos:pres==="Vou"?cnt.adultos:0,criancas:pres==="Vou"?cnt.criancas:0,whatsapp:document.getElementById("fWhats").value.trim(),recado:document.getElementById("fRecado").value.trim()});
+    const pessoas=[];
+    if(pres==="Vou"){
+      pessoas.push({nome,tipo:"Adulto",idade:""});
+      for(let i=2;i<=cnt.adultos;i++){const v=ppl.querySelector(`[data-id="a${i}"]`).value.trim();if(!v){err.textContent="Escreva o nome de todos os adultos :)";return}pessoas.push({nome:v,tipo:"Adulto",idade:""})}
+      for(let i=1;i<=cnt.criancas;i++){const v=ppl.querySelector(`[data-id="c${i}"]`).value.trim(),a=ppl.querySelector(`[data-id="i${i}"]`).value;if(!v){err.textContent="Escreva o nome de todas as crianças :)";return}if(a===""){err.textContent="Escolha a idade de cada criança";return}pessoas.push({nome:v,tipo:"Criança",idade:a})}
+    }
+    const body=new URLSearchParams({nome,presenca:pres,adultos:pres==="Vou"?cnt.adultos:0,criancas:pres==="Vou"?cnt.criancas:0,whatsapp:document.getElementById("fWhats").value.trim(),recado:document.getElementById("fRecado").value.trim(),pessoas:JSON.stringify(pessoas)});
     if(!/^https:\/\/script\.google\.com\//.test(SCRIPT_URL)){err.textContent="A confirmação ainda não foi ligada à planilha.";return}
     sendBtn.disabled=true;sendBtn.textContent="Enviando...";
     try{
